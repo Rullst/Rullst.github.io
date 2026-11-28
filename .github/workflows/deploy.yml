@@ -39,7 +39,7 @@ env:
   BENCHMARKS_URL: https://raw.githubusercontent.com/Rullst/Benchmarks/main/results/site.json
   # Results measured longer ago than this many days are not shown.
   BENCHMARKS_MAX_AGE_DAYS: "90"
-  # The published site whose landing pages cargo rullst footprint weighs.
+  # The published site whose pages cargo rullst footprint weighs.
   SITE_ORIGIN: https://rullst.win
 
 jobs:
@@ -110,7 +110,7 @@ jobs:
             echo "Benchmark results not available; the pages say that no current results are available." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Weigh the published landing pages with cargo rullst footprint
+      - name: Weigh the published pages with cargo rullst footprint
         # The CLI release of the Rullst version the site is made with:
         # site/cargo-rullst.sha256 names its file and SHA-256. The
         # reports describe the pages as published before this deployment; the
@@ -128,9 +128,12 @@ jobs:
             exit 0
           fi
           chmod +x "$file"
-          for page in / /pt-br/; do
-            report=footprint.json
-            if [ "$page" != / ]; then report=footprint-pt-br.json; fi
+          # Each page and the report name the generator reads for it (site/src/footprint.rs FILES).
+          for entry in "/ footprint.json" "/pt-br/ footprint-pt-br.json" \
+            "/compare/ footprint-compare.json" "/pt-br/comparar/ footprint-pt-br-compare.json" \
+            "/privacy.html footprint-privacy.json" "/pt-br/privacy.html footprint-pt-br-privacy.json"; do
+            page="${entry% *}"
+            report="${entry#* }"
             if ./"$file" rullst footprint --url "$SITE_ORIGIN" --path "$page" --page-weight --json > "$report"; then
               echo "Page weight of $SITE_ORIGIN$page measured with cargo-rullst $version." >> "$GITHUB_STEP_SUMMARY"
             else
